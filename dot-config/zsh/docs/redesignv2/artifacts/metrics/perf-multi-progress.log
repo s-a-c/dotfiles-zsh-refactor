@@ -325407,3 +325407,15 @@ run=1 state=start ts=1757446595 ppid=27566 fast=0
 [perf-capture-multi][debug] invoking perf-capture (iteration=1 fast=0)
 run=1 state=invoke_complete rc=0 approx_ms=304173 force_sync=1
 run=1 state=start ts=1757446900 ppid=27566 fast=0
+[perf-capture-multi][debug] invoking perf-capture (iteration=1 fast=0)
+run=1 state=invoke_complete rc=0 approx_ms=314250 force_sync=1
+run=1 state=start ts=1757447214 ppid=27566 fast=0
+[perf-capture-multi][debug] invoking perf-capture (iteration=1 fast=0)
+run=1 state=invoke_complete rc=0 approx_ms=303314 force_sync=1
+run=1 state=start ts=1757447517 ppid=27566 fast=0
+[perf-capture-multi][debug] invoking perf-capture (iteration=1 fast=0)
+run=1 state=invoke_complete rc=0 approx_ms=303428 force_sync=1
+run=1 state=start ts=1757447821 ppid=27566 fast=0
+[perf-capture-multi][debug] invoking perf-capture (iteration=1 fast=0)
+run=1 state=invoke_complete rc=0 approx_ms=332527 force_sync=1
+run=1 state=start ts=1757448153 ppid=27566 fast=0
