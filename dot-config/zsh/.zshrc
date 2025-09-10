@@ -291,7 +291,14 @@ load-our-ssh-keys() {
 
         for key in $(find ~/.ssh -type f -a \( -name '*id_rsa' -o -name '*id_dsa' -o -name '*id_ecdsa' -o -name '*id_ed25519' \))
         do
-            if [ -f ${key} -a $(ssh-add -l | grep -F -c "$(ssh-keygen -l -f $key | awk '{print $2}')" ) -eq 0 ]; then
+            # Add timeout protection for ssh-add -l to prevent hangs
+            local ssh_keys_list=""
+            if command -v timeout >/dev/null 2>&1; then
+                ssh_keys_list=$(timeout 1 ssh-add -l 2>/dev/null)
+            else
+                ssh_keys_list=$(ssh-add -l 2>/dev/null)
+            fi
+            if [ -f ${key} -a -n "$ssh_keys_list" -a $(echo "$ssh_keys_list" | grep -F -c "$(ssh-keygen -l -f $key | awk '{print $2}')" ) -eq 0 ]; then
                 $key_manager -q ${key}
             fi
         done
@@ -362,7 +369,10 @@ fi
 # Initialize zgenom using ZGENOM_SOURCE_FILE if set (set in .zshenv).
 # PERF_CAPTURE_FAST guard: skip plugin manager initialization entirely when set.
 # This allows perf-capture tooling to avoid long first-time clone/compile overhead.
-if [[ "${PERF_CAPTURE_FAST:-0}" == "1" ]]; then
+# Also respect NO_ZGENOM and SKIP_PLUGINS flags for debugging
+if [[ "${NO_ZGENOM:-0}" == "1" ]] || [[ "${SKIP_PLUGINS:-0}" == "1" ]]; then
+    zsh_debug_echo "# [plugins] Skipping plugin initialization (NO_ZGENOM or SKIP_PLUGINS set)"
+elif [[ "${PERF_CAPTURE_FAST:-0}" == "1" ]]; then
     zsh_debug_echo "# [perf-capture-fast] Skipping zgenom initialization (PERF_CAPTURE_FAST=1)"
 else
     if [[ -n "${ZGENOM_SOURCE_FILE:-}" && -f "${ZGENOM_SOURCE_FILE}" ]]; then
@@ -415,8 +425,8 @@ fi
 # Let .zgen-setup and zgenom decide whether/when to run compinit/compdef,
 # or call compinit in a controlled, guarded location after fpath is finalized.
 
-# Load safe setup if present
-if [ -f "$ZDOTDIR/.zgen-setup" ]; then
+# Load safe setup if present (only if plugins are enabled)
+if [[ "${NO_ZGENOM:-0}" != "1" ]] && [[ "${SKIP_PLUGINS:-0}" != "1" ]] && [[ -f "$ZDOTDIR/.zgen-setup" ]]; then
     source "$ZDOTDIR/.zgen-setup"
 fi
 
@@ -630,7 +640,12 @@ fi
 if [[ $(_zqs-get-setting list-ssh-keys true) == 'true' ]]; then
     echo
         zsh_debug_echo "Current SSH Keys:"
-    ssh-add -l
+    # Add timeout protection to prevent hangs
+    if command -v timeout >/dev/null 2>&1; then
+        timeout 1 ssh-add -l 2>/dev/null || echo "  (ssh-agent not responding)"
+    else
+        ssh-add -l 2>/dev/null || echo "  (ssh-agent not available)"
+    fi
     echo
 fi
 
@@ -662,7 +677,13 @@ fi
 # in $ZDOTDIR/.zshrc.d, then we don't do any selfupdate checking at all.
 
 if [[ ! -z "$QUICKSTART_KIT_REFRESH_IN_DAYS" ]]; then
-    _check-for-zsh-quickstart-update
+    # Check if the update function exists before calling it
+    if declare -f _check-for-zsh-quickstart-update >/dev/null 2>&1; then
+        _check-for-zsh-quickstart-update
+    else
+        # Function not defined - skip update check
+        zsh_debug_echo "# [update] _check-for-zsh-quickstart-update function not found, skipping"
+    fi
 fi
 
 # ZQS profiling output
@@ -672,25 +693,9 @@ fi
 
 # =================================================================================
 # === ZQS Integration Complete ===
-# Performance optimizations preserved
-# Security features maintained
-# ZDOTDIR structure supported
-# Full zqs command functionality enabled
-# =================================================================================
 
-
-# Herd injected PHP binary.
-export PATH="/Users/s-a-c/Library/Application Support/Herd/bin/":$PATH
-
-
-# Herd injected PHP 8.4 configuration.
-export HERD_PHP_84_INI_SCAN_DIR="/Users/s-a-c/Library/Application Support/Herd/config/php/84/"
-
-
-# Herd injected PHP 8.5 configuration.
-export HERD_PHP_85_INI_SCAN_DIR="/Users/s-a-c/Library/Application Support/Herd/config/php/85/"
-
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/s-a-c/.lmstudio/bin"
-# End of LM Studio CLI section
-
+# === External Tool Additions ===
+# External tool additions have been moved to:
+# /Users/s-a-c/dotfiles/dot-config/zsh/.zshrc.d/99-external-tools.zsh
+# They will be loaded automatically by the post-plugin system
+# To disable, set: export SKIP_EXTERNAL_TOOLS=1
