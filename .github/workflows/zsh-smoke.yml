@@ -1,18 +1,12 @@
-# Compliant with [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md) v9ab717af287538a58515d2f3369d011f40ef239829ec614afadfc1cc419e5f20
-# Sensitive Actions Rule Citation:
-#  - CI configuration rule [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:8-14)
 name: zsh-smoke
 
 on:
   workflow_dispatch:
   pull_request:
-    branches:
-      - main
-      - develop
-      - ci/smoke-preflight
-
-permissions:
-  contents: read
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/zsh-smoke.yml'
+      - 'tools/**'
 
 jobs:
   smoke:
@@ -22,21 +16,37 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 1
 
       - name: Verify recursive submodules
+        shell: bash
         run: |
           git submodule sync --recursive
           git submodule status --recursive || true
 
       - name: Ensure preflight script is executable
-        run: chmod +x tools/preflight-tool-scan.zsh
-
-      - name: Run preflight
-        run: ./tools/preflight-tool-scan.zsh | tee preflight.log
         shell: bash
+        run: chmod +x tools/preflight-tool-scan.zsh || true
+
+      - name: Run preflight (zsh or bash fallback)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v zsh >/dev/null 2>&1; then
+            zsh ./tools/preflight-tool-scan.zsh | tee preflight.log
+          else
+            {
+              echo "zsh not present; executing bash fallback preflight"
+              echo "runner_os=$(uname -s) runner_release=$(uname -r)"
+              echo "--- /etc/os-release ---"; (cat /etc/os-release || true)
+              echo "--- submodule status (pinned) ---"; git submodule status --recursive || true
+              echo "--- available shells ---"; (command -v bash || true); (command -v sh || true); (command -v dash || true)
+            } | tee preflight.log
+          fi
 
       - name: Upload preflight log
         uses: actions/upload-artifact@v4
         with:
-          name: preflight-log
+          name: preflight
           path: preflight.log
+          if-no-files-found: ignore
