@@ -10,3 +10,6 @@
 [submodule "dot-config/ai"]
 	path = dot-config/ai
 	url = https://github.com/s-a-c/ai-guidelines.git
+[submodule "dot-config/zsh/zsh-quickstart-kit"]
+	path = dot-config/zsh/zsh-quickstart-kit
+	url = https://github.com/unixorn/zsh-quickstart-kit.git
