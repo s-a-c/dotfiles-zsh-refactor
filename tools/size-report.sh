@@ -56,31 +56,29 @@ print_section "largest-directories (depth=2)"
 du_smart_depth 2 . | sort -h | tail -n 40
 
 print_section "largest-files (top 50, excluding common noisy paths)"
-# Build a prune expression to keep the scan read-only and relevant
 # Exclusions align with hardened ignores and common large/noisy dirs
+# Use null-delimited find to handle spaces; guard against broken pipes by consuming limited results safely
 PRUNE=(
   -path './.git' -prune -o
-  -path './**/.git' -prune -o
   -path './.cache' -prune -o
-  -path './**/.cache' -prune -o
   -path './.direnv' -prune -o
-  -path './**/.direnv' -prune -o
   -path './node_modules' -prune -o
-  -path './**/node_modules' -prune -o
   -path './vendor' -prune -o
-  -path './**/vendor' -prune -o
   -path './build' -prune -o
-  -path './**/build' -prune -o
   -path './dist' -prune -o
-  -path './**/dist' -prune -o
 )
-# BSD find doesn't support ** by default; the additional patterns are best-effort and harmless.
-# Use -print0 to safely handle spaces, then batch du to reduce process count.
-find . "${PRUNE[@]}" -type f -print0 \
-  | xargs -0 -n 200 du -k 2>/dev/null \
-  | sort -nrk1 \
-  | head -n 50 \
-  | awk '{printf "%8d KB  %s\n", $1, substr($0, index($0,$2))}'
+# Collect list first to avoid upstream writers breaking when downstream exits early
+mapfile -d '' FILES < <(find . "${PRUNE[@]}" -type f -print0)
+if ((${#FILES[@]})); then
+  # Batch du to reduce process count; ignore files that disappear
+  printf '%s\
+' "${FILES[@]}" | xargs -r -n 200 du -k 2>/dev/null \
+    | sort -nrk1 \
+    | head -n 50 \
+    | awk '{printf "%8d KB  %s\n", $1, substr($0, index($0,$2))}'
+else
+  echo "(no files found after pruning)"
+fi
 
 print_section "note"
 echo "This report is observational. It does not fail CI or enforce limits."
