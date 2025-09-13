@@ -241,3 +241,15 @@ docs/redesignv2/artifacts/metrics/ledger-history/perf-ledger-*.json
 ###############################################################################
 # END
 ###############################################################################
+# Compliant with /Users/s-a-c/dotfiles/dot-config/ai/guidelines.md v9ab717af287538a58515d2f3369d011f40ef239829ec614afadfc1cc419e5f20
+
+# Secrets and envs
+.env
+*.env
+secrets/
+tokens/
+
+# Large or generated artifacts
+dot-config/opencode/bin/
+docs/redesignv2/artifacts/
+docs/redesign/metrics/
