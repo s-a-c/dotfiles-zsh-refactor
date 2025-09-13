@@ -18,15 +18,17 @@ integer TELE_ON=${ZSH_FEATURE_TELEMETRY:-0}
 integer PERF_JSON=${ZSH_PERF_JSON:-0}
 typeset -gA ZSH_FEATURE_TIMINGS_SYNC
 
-zmodload zsh/datetime 2>/dev/null || true
-zmodload zsh/mathfunc 2>/dev/null || true
+# Required modules for timing and math; if missing, disable telemetry to remain robust under set -e
+if ! zmodload zsh/datetime 2>/dev/null || ! zmodload zsh/mathfunc 2>/dev/null; then
+  TELE_ON=0
+  PERF_JSON=0
+fi
 
 _tel_emit_json() {
   local name=$1 ms=$2
   if (( PERF_JSON == 1 )); then
-    # EPOCHREALTIME is float seconds; convert to integer ms epoch using printf for portability
+    # EPOCHREALTIME is float seconds; convert to integer ms epoch
     local ts_ms
-    # Multiply by 1000 and truncate
     ts_ms=$(( int(EPOCHREALTIME * 1000) ))
     print -r -- "{\"type\":\"feature_timing\",\"name\":\"$name\",\"ms\":$ms,\"phase\":\"init\",\"ts\":$ts_ms}" >> telemetry.log
   fi
@@ -57,7 +59,7 @@ _feature_time compinit compinit -d "${ZSH_COMPDUMP}"
 
 # fpath determinism summary
 print -r -- "[smoke] fpath_count=${#fpath}"
-for p in $fpath; do
+for p in "${fpath[@]}"; do
   print -r -- "[smoke] fpath=$p"
 done
 
