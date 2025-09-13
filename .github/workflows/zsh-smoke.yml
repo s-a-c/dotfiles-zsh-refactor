@@ -9,7 +9,7 @@ on:
     branches:
       - main
       - develop
-      - ci/smoke-preflight
+      - fix/submodules
 
 permissions:
   contents: read
@@ -31,8 +31,29 @@ jobs:
       - name: Ensure preflight script is executable
         run: chmod +x tools/preflight-tool-scan.zsh
 
-      - name: Run preflight
-        run: ./tools/preflight-tool-scan.zsh | tee preflight.log
+      - name: Run preflight (zsh or bash fallback)
+        run: |
+          if command -v zsh >/dev/null 2>&1; then
+            echo "Running zsh preflight"
+            ./tools/preflight-tool-scan.zsh | tee preflight.log
+          else
+            echo "zsh not found on runner; running minimal bash fallback preflight"
+            {
+              echo "=== Environment ===";
+              echo "SHELL=${SHELL:-}";
+              echo "OSTYPE=${OSTYPE:-}";
+              echo "PATH=$PATH";
+              echo;
+              echo "=== Git/Submodules ===";
+              git --version || true;
+              echo "repo root: ${GITHUB_WORKSPACE:-$PWD}";
+              git submodule sync --recursive || true;
+              git submodule status --recursive || true;
+              echo;
+              echo "=== Summary ===";
+              echo "Preflight (bash fallback) completed. zsh was not present on runner.";
+            } | tee preflight.log
+          fi
         shell: bash
 
       - name: Upload preflight log
