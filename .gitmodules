@@ -1,6 +1,6 @@
 [submodule "dot-config/nix-darwin"]
 	path = dot-config/nix-darwin
-	url = https://github.com/LnL7/nix-darwin.git
+	url = https://github.com/s-a-c/nix-darwin.git
 [submodule "dot-config/alexandersix/tmux-starter"]
 	path = dot-config/alexandersix/tmux-starter
 	url = https://github.com/alexandersix/tmux-starter.git
