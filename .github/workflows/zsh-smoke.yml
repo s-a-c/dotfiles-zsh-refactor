@@ -1,0 +1,42 @@
+# Compliant with [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md) v9ab717af287538a58515d2f3369d011f40ef239829ec614afadfc1cc419e5f20
+# Sensitive Actions Rule Citation:
+#  - CI configuration rule [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:8-14)
+name: zsh-smoke
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - develop
+      - ci/smoke-preflight
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify recursive submodules
+        run: |
+          git submodule sync --recursive
+          git submodule status --recursive || true
+
+      - name: Ensure preflight script is executable
+        run: chmod +x tools/preflight-tool-scan.zsh
+
+      - name: Run preflight
+        run: ./tools/preflight-tool-scan.zsh | tee preflight.log
+        shell: bash
+
+      - name: Upload preflight log
+        uses: actions/upload-artifact@v4
+        with:
+          name: preflight-log
+          path: preflight.log
