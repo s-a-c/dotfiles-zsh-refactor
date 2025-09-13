@@ -1,15 +1,12 @@
 [submodule "dot-config/nix-darwin"]
 	path = dot-config/nix-darwin
-	url = https://github.com/s-a-c/nix-darwin.git
+	url = https://github.com/LnL7/nix-darwin.git
 [submodule "dot-config/alexandersix/tmux-starter"]
 	path = dot-config/alexandersix/tmux-starter
 	url = https://github.com/alexandersix/tmux-starter.git
-[submodule "dot-config/zsh-quickstart-kit"]
+[submodule "dot-config/zsh/zsh-quickstart-kit"]
 	path = dot-config/zsh/zsh-quickstart-kit
 	url = https://github.com/unixorn/zsh-quickstart-kit.git
 [submodule "dot-config/ai"]
 	path = dot-config/ai
 	url = https://github.com/s-a-c/ai-guidelines.git
-[submodule "dot-config/zsh/zsh-quickstart-kit"]
-	path = dot-config/zsh/zsh-quickstart-kit
-	url = https://github.com/unixorn/zsh-quickstart-kit.git
