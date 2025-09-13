@@ -253,3 +253,7 @@ tokens/
 dot-config/opencode/bin/
 docs/redesignv2/artifacts/
 docs/redesign/metrics/
+
+# Block gemini settings (secrets/config)
+dot-config/gemini/
+dot-config/gemini/settings.json
