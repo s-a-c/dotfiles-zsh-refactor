@@ -1,0 +1,38 @@
+# Compliant with [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md) v9ab717af287538a58515d2f3369d011f40ef239829ec614afadfc1cc419e5f20
+# Sensitive rules cited:
+# - CI configuration: [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:8)
+# - Security & secret handling: [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:16)
+# - Path policy: [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:23)
+
+name: size-report
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  report:
+    name: size report (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Run size report (read-only)
+        shell: bash
+        run: |
+          bash tools/size-report.sh | tee size-report.txt
+
+      - name: Upload size report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-report-${{ runner.os }}
+          path: size-report.txt
+          if-no-files-found: error
