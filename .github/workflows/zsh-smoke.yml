@@ -1,0 +1,77 @@
+# Compliant with [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md) v9ab717af287538a58515d2f3369d011f40ef239829ec614afadfc1cc419e5f20
+# Sensitive rules:
+# - CI configuration: [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:8)
+# - Security & secret handling: [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:16)
+# - Path policy: [/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md](/Users/s-a-c/dotfiles/dot-config/ai/guidelines.md:23)
+name: zsh-smoke
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/zsh-smoke.yml'
+      - 'tools/**'
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Verify recursive submodules
+        shell: bash
+        run: |
+          git submodule sync --recursive
+          git submodule status --recursive || true
+
+      - name: Ensure preflight script is executable
+        shell: bash
+        run: chmod +x tools/preflight-tool-scan.zsh || true
+
+      - name: Run preflight (zsh or bash fallback)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v zsh >/dev/null 2>&1; then
+            zsh ./tools/preflight-tool-scan.zsh | tee preflight.log
+          else
+            {
+              echo "zsh not present; executing bash fallback preflight"
+              echo "runner_os=$(uname -s) runner_release=$(uname -r)"
+              echo "--- /etc/os-release ---"
+              (cat /etc/os-release || true)
+              echo "--- submodule status (pinned) ---"
+              git submodule status --recursive || true
+              echo "--- available shells ---"
+              (command -v bash || true)
+              (command -v sh || true)
+              (command -v dash || true)
+            } | tee preflight.log
+          fi
+
+      - name: Run zsh init smoke (gated, observation-only)
+        env:
+          ZSH_FEATURE_TELEMETRY: "1"
+          ZSH_PERF_JSON: "1"
+        shell: bash
+        run: |
+          if command -v zsh >/dev/null 2>&1; then
+            zsh -f ./tools/zsh-init-smoke.zsh | tee zsh-init-smoke.log
+          else
+            echo "zsh not present; skipping zsh-init-smoke" | tee -a preflight.log
+          fi
+
+      - name: Upload logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: zsh-smoke-artifacts
+          path: |
+            preflight.log
+            zsh-init-smoke.log
+            telemetry.log
+          if-no-files-found: ignore
